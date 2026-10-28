@@ -1451,6 +1451,26 @@ function initSlipBot() {
 
 
     /* =====================================================
+       CLEAN RESPONSE TEXT
+       Repair the most common UTF-8-as-Latin-1 display errors without
+       changing normal project terminology or user text.
+    ===================================================== */
+
+    function cleanSlipBotText(text) {
+
+        return String(text)
+            .replace(/\u00e2\u0080\u00af/g, " ")
+            .replace(/\u00e2\u0080\u0091/g, "-")
+            .replace(/\u00e2\u0080\u0093/g, "-")
+            .replace(/\u00e2\u0080\u0094/g, "-")
+            .replace(/\u00e2\u0080\u0098|\u00e2\u0080\u0099/g, "'")
+            .replace(/\u00e2\u0080\u009c|\u00e2\u0080\u009d/g, '"')
+            .replace(/\u00c2\u00a0/g, " ");
+
+    }
+
+
+    /* =====================================================
        TYPE BOT RESPONSE
     ===================================================== */
 
@@ -1464,8 +1484,7 @@ function initSlipBot() {
         }
 
 
-        element.textContent = String(text);
-        scrollChatToBottom();
+        element.textContent = cleanSlipBotText(text);
 
     }
 
@@ -1553,20 +1572,19 @@ function initSlipBot() {
                     const data = JSON.parse(payload);
                     if (data.error) throw new Error(data.error);
                     if (typeof data.token === "string" && data.token) {
+                        const token = cleanSlipBotText(data.token);
                         if (!started && messageElement) {
                             messageElement.textContent = "";
                             started = true;
                             hideTypingIndicator();
                             setAIStatus("SLIPBOT RESPONDING…");
                         }
-                        answer += data.token;
+                        answer += token;
                         if (messageElement) messageElement.textContent = answer;
-                        if (answer.length % 120 < data.token.length) scrollChatToBottom();
                     }
                 }
                 if (done) break;
             }
-            scrollChatToBottom();
             return answer;
         }
 

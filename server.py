@@ -1976,7 +1976,7 @@ CONVERSATION MEMORY:
                     token = delta.get("content")
                     if isinstance(token, str) and token:
                         sent_content = True
-                        yield "data: " + json.dumps({"token": token}, ensure_ascii=False) + "\n\n"
+                        yield "data: " + json.dumps({"token": token}) + "\n\n"
                 if not sent_content:
                     yield "data: " + json.dumps({"error": "SlipBot received an empty answer. Please try again."}) + "\n\n"
                 yield "data: [DONE]\n\n"
