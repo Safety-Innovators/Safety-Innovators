@@ -45,11 +45,83 @@ document.addEventListener("DOMContentLoaded", () => {
         "Smart Slip Detection System JS loaded."
     );
 
+    refreshProjectCopy();
     initSlipBot();
     initScrollReveal();
     initNeuralNetwork();
 
 });
+
+
+/* =========================================================
+   CURRENT PROJECT COPY
+   Keep the existing layout while ensuring that visible content and SlipBot
+   prompts describe the current load-cell and ultrasonic design.
+========================================================= */
+
+function refreshProjectCopy() {
+
+    const replaceText = (selector, text) => {
+        const element = document.querySelector(selector);
+        if (element) element.textContent = text;
+    };
+
+    replaceText(
+        ".hero-intro",
+        "Smart Slip Detection is a low-cost prototype that monitors load and distance readings, then can raise a local or GSM alert when its programmed conditions are met."
+    );
+
+    replaceText("#system h2", "It checks more than one reading.");
+    replaceText(
+        "#system .system-heading p",
+        "A load cell measures changes in applied load through an HX711 interface, while an ultrasonic sensor provides distance readings. The Arduino Uno evaluates those measurements using its programmed logic before a possible alert is raised."
+    );
+
+    const steps = [
+        ["Monitor", "Load and distance readings stay under observation."],
+        ["Notice change", "The controller checks for meaningful changes in the sensor readings."],
+        ["Apply logic", "The programmed conditions determine whether an alert should be considered."],
+        ["Raise an alert", "Installed alert and communication hardware can respond when configured."]
+    ];
+
+    document.querySelectorAll("#system .process article").forEach((step, index) => {
+        const content = steps[index];
+        if (!content) return;
+        const heading = step.querySelector("h3");
+        const description = step.querySelector("p");
+        if (heading) heading.textContent = content[0];
+        if (description) description.textContent = content[1];
+    });
+
+    ["Load cell + HX711", "Ultrasonic sensor", "Arduino Uno", "Alert hardware"].forEach((text, index) => {
+        const item = document.querySelectorAll("#system .system-footer span")[index];
+        if (item) item.textContent = text;
+    });
+
+    const parts = [
+        ["Arduino Uno", "Receives sensor readings and coordinates the programmed response."],
+        ["Load cell", "Responds to changes in applied load at its installation point."],
+        ["HX711 module", "Reads the load cell’s small signal for the Arduino."],
+        ["Ultrasonic sensor", "Estimates distance using reflected sound waves."],
+        ["Alert hardware", "Installed display, buzzer, and GSM components can provide local or remote alerts."],
+        ["Push button", "Provides a manual way to cancel or reset an alert when installed."]
+    ];
+
+    document.querySelectorAll("#build .parts > div").forEach((part, index) => {
+        const content = parts[index];
+        if (!content) return;
+        const heading = part.querySelector("h3");
+        const description = part.querySelector("p");
+        if (heading) heading.textContent = content[0];
+        if (description) description.textContent = content[1];
+    });
+
+    const oldSuggestion = document.querySelector('[data-question="What does the MPU6050 do?"]');
+    if (oldSuggestion) {
+        oldSuggestion.dataset.question = "What do the load cell and HX711 do?";
+        oldSuggestion.textContent = "What do the load cell and HX711 do?";
+    }
+}
 
 
 /* =========================================================
@@ -1554,7 +1626,6 @@ function initSlipBot() {
             ) {
 
                 return (
-                    "⚠️ " +
                     data.error
                 );
 
@@ -1847,7 +1918,7 @@ function initSlipBot() {
                 let displayError = "SlipBot is temporarily unavailable.";
 
                 if (serverMessage.toLowerCase().includes("not configured")) {
-                    displayError = "SlipBot AI is not connected yet. Add a GROQ_API_KEY in Render, then redeploy the service.";
+                    displayError = "SlipBot is not available right now. Please try again later.";
                 }
                 else if (response.status !== 500) {
                     displayError = "SlipBot server returned HTTP " + response.status + ".";
@@ -1870,7 +1941,6 @@ function initSlipBot() {
 
                     botMessage,
 
-                    "⚠️ " +
                     displayError
 
                 );
@@ -1960,7 +2030,7 @@ function initSlipBot() {
 
                     botMessage,
 
-                    "⚠️ SlipBot connected, but the server returned an empty response."
+                    "SlipBot did not receive a reply. Please try again."
 
                 );
 
@@ -2093,7 +2163,7 @@ function initSlipBot() {
 
                     botMessage,
 
-                    "⚠️ SlipBot took too long to respond. The server may be waking up. Please try again."
+                    "SlipBot took too long to respond. Please try again."
 
                 );
 
@@ -2115,7 +2185,7 @@ function initSlipBot() {
 
                     botMessage,
 
-                    "⚠️ SlipBot is not connected to its live AI service yet. Make sure the Render service is deployed and its GROQ_API_KEY environment variable is set."
+                    "SlipBot is not available right now. Please try again later."
 
                 );
 
