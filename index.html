@@ -37,6 +37,21 @@
 <section class="closing"><p class="eyebrow">A school science-expo prototype</p><h2>Detect carefully.<br><span>Explain honestly.</span></h2><p>Smart Slip Detection is an exploration, not a certified medical or emergency device. Calibration, reliability testing, and real-world validation would be needed before deployment.</p><button class="button button-light" id="closing-bot" type="button">Talk to SlipBot <span>↗</span></button></section>
 </main>
 <footer class="site-footer"><span>© 2026 Smart Slip Detection</span><span>Prototype project · All rights reserved</span><a href="mailto:sarvesh1792012@yahoo.com">sarvesh1792012@yahoo.com</a><a href="#top">Back to top ↑</a></footer>
+<div id="ai-overlay" class="ai-overlay" aria-hidden="true">
+<section class="ai-window" role="dialog" aria-modal="true" aria-labelledby="ai-title">
+<header class="ai-header">
+<div class="ai-avatar" aria-hidden="true">✳</div>
+<div class="ai-header-info"><h3 id="ai-title">SlipBot</h3><div class="ai-status"><span class="ai-status-dot"></span><span id="ai-status-text">SLIPBOT STANDBY</span></div></div>
+<span class="ai-live-text">LIVE</span><button id="ai-new-chat-btn" class="ai-header-action" type="button" aria-label="Start a new chat" title="New chat">＋</button><button id="ai-clear-memory-btn" class="ai-header-action" type="button" aria-label="Clear SlipBot memory" title="Clear memory">⌫</button><button id="ai-fullscreen-btn" class="ai-fullscreen-button" type="button" aria-label="Toggle full screen" title="Full screen">⛶</button><button id="ai-close-btn" class="ai-close-button" type="button" aria-label="Close SlipBot">×</button>
+</header>
+<div class="ai-system-status"><span class="ai-system-dot"></span><span>Project guidance · load cell + HX711 · ultrasonic sensor</span><span id="ai-typing-indicator" class="ai-typing-indicator">Thinking…</span></div>
+<div id="chat-messages" class="chat-messages" aria-live="polite"></div>
+<div class="ai-suggestions" aria-label="Suggested questions"><button class="ai-suggestion" type="button" data-question="What do the load cell and HX711 do?">What do the load cell and HX711 do?</button><button class="ai-suggestion" type="button" data-question="How does the Arduino Uno decide when to alert?">How does the Arduino Uno decide when to alert?</button></div>
+<form class="ai-input-area" id="ai-form"><div class="ai-input-wrapper"><textarea id="ai-input" rows="1" maxlength="12000" placeholder="Ask about the prototype…" autocomplete="off" aria-label="Ask SlipBot a question"></textarea></div><button id="ai-send" class="ai-send-button" type="submit" aria-label="Send question">↑</button></form>
+<footer class="ai-footer"><span>SlipBot can explain this prototype.</span><span>Responses are for demonstration.</span></footer>
+</section>
+</div>
 <div id="admin-overlay" class="admin-overlay" aria-hidden="true"><section class="admin-panel" role="dialog" aria-modal="true" aria-labelledby="admin-title"><div class="admin-panel-header"><div><p class="eyebrow">Private settings</p><h2 id="admin-title">SlipBot activity</h2></div><button id="admin-close-btn" class="ai-close-button" type="button" aria-label="Close dashboard">×</button></div><div id="admin-login-view" class="admin-login-view"><p>Enter the dashboard password to view server-side SlipBot activity.</p><form id="admin-login-form"><label for="admin-password">Dashboard password</label><input id="admin-password" type="password" autocomplete="current-password" required><button class="button button-dark" type="submit">Unlock dashboard</button><p id="admin-login-error" class="admin-error" role="alert"></p></form></div><div id="admin-content-view" class="admin-content-view" hidden><div class="admin-toolbar"><span id="admin-activity-count">0 events</span><button id="admin-refresh-btn" type="button">Refresh</button><button id="admin-logout-btn" type="button">Log out</button></div><div id="admin-activity-list" class="admin-activity-list"></div></div></section></div>
 <script src="script.js" defer></script><script>document.getElementById('closing-bot').addEventListener('click',()=>document.getElementById('ai-open-btn').click());</script>
 </body></html>
+
