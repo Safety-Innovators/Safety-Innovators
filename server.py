@@ -1,6 +1,9 @@
 import json
 import os
 import requests
+import hmac
+from collections import deque
+from datetime import datetime, timezone
 
 from flask import (
     Flask,
@@ -9,6 +12,8 @@ from flask import (
     send_from_directory,
     Response
 )
+
+from flask import session
 
 from flask_cors import CORS
 
@@ -19,12 +24,37 @@ from flask_cors import CORS
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 256_000
+app.secret_key = os.environ.get("SLIPBOT_SESSION_SECRET") or os.urandom(32)
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SECURE"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "None"
+
+ADMIN_PASSWORD = os.environ.get("SLIPBOT_ADMIN_PASSWORD", "")
+ACTIVITY_LOG = deque(maxlen=500)
 
 CORS(app, resources={
     r"/api/*": {
         "origins": "https://bharathisuresh2118-glitch.github.io"
     }
-})
+}, supports_credentials=True)
+
+
+def admin_required(view):
+    """Allow dashboard data only after the server-side admin session is set."""
+    from functools import wraps
+
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        if not session.get("slipbot_admin"):
+            return jsonify({"error": "Admin login required."}), 401
+        return view(*args, **kwargs)
+
+    return wrapped
+
+
+def record_activity(event):
+    event["timestamp"] = datetime.now(timezone.utc).isoformat()
+    ACTIVITY_LOG.appendleft(event)
 
 
 # =========================================================
@@ -1677,6 +1707,39 @@ def serve_file(path):
 
 
 # =========================================================
+# PRIVATE SLIPBOT DASHBOARD
+# =========================================================
+
+@app.route("/api/admin/login", methods=["POST"])
+def admin_login():
+    data = request.get_json(silent=True) or {}
+    password = data.get("password", "")
+    if not ADMIN_PASSWORD:
+        return jsonify({"error": "Set SLIPBOT_ADMIN_PASSWORD on the server first."}), 503
+    if not isinstance(password, str) or not hmac.compare_digest(password, ADMIN_PASSWORD):
+        return jsonify({"error": "Incorrect dashboard password."}), 401
+    session["slipbot_admin"] = True
+    return jsonify({"authenticated": True})
+
+
+@app.route("/api/admin/session", methods=["GET"])
+def admin_session():
+    return jsonify({"authenticated": bool(session.get("slipbot_admin"))})
+
+
+@app.route("/api/admin/logout", methods=["POST"])
+def admin_logout():
+    session.pop("slipbot_admin", None)
+    return jsonify({"authenticated": False})
+
+
+@app.route("/api/admin/activity", methods=["GET"])
+@admin_required
+def admin_activity():
+    return jsonify({"activity": list(ACTIVITY_LOG)})
+
+
+# =========================================================
 # AI CHAT
 # =========================================================
 
@@ -1755,6 +1818,17 @@ def chat():
                 break
         safe_history.reverse()
 
+        activity = {
+            "type": "chat",
+            "model": MODEL,
+            "user_message": user_message,
+            "history": safe_history,
+            "prompt": PROJECT_KNOWLEDGE,
+            "response": "",
+            "status": "received"
+        }
+        record_activity(activity)
+
 
         # -------------------------------------------------
         # API KEY
@@ -1765,6 +1839,8 @@ def chat():
         )
 
         if not api_key:
+
+            activity["status"] = "configuration_error"
 
             print(
                 "ERROR: GROQ_API_KEY is not configured."
@@ -1828,7 +1904,6 @@ CONVERSATION MEMORY:
             "content": user_message
 
         })
-
 
         # -------------------------------------------------
         # DEBUG LOG
@@ -1904,6 +1979,9 @@ CONVERSATION MEMORY:
 
         if not ai_response.ok:
 
+            activity["status"] = "provider_error"
+            activity["provider_status"] = ai_response.status_code
+
             print(
                 "Groq error:"
             )
@@ -1957,6 +2035,7 @@ CONVERSATION MEMORY:
         def stream_answer():
             try:
                 sent_content = False
+                answer_text = ""
                 for line in ai_response.iter_lines(decode_unicode=True):
                     if not line:
                         continue
@@ -1975,12 +2054,18 @@ CONVERSATION MEMORY:
                     delta = choices[0].get("delta", {}) if choices else {}
                     token = delta.get("content")
                     if isinstance(token, str) and token:
+                        answer_text += token
                         sent_content = True
                         yield "data: " + json.dumps({"token": token}) + "\n\n"
                 if not sent_content:
+                    activity["status"] = "empty_response"
                     yield "data: " + json.dumps({"error": "SlipBot received an empty answer. Please try again."}) + "\n\n"
+                else:
+                    activity["status"] = "completed"
+                    activity["response"] = answer_text
                 yield "data: [DONE]\n\n"
             except requests.exceptions.RequestException:
+                activity["status"] = "stream_error"
                 yield "data: " + json.dumps({"error": "The connection ended before SlipBot finished. Please try again."}) + "\n\n"
             finally:
                 ai_response.close()

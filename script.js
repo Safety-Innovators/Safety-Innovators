@@ -47,6 +47,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     refreshProjectCopy();
     initSlipBot();
+    initAdminDashboard();
     initScrollReveal();
     initNeuralNetwork();
 
@@ -121,6 +122,143 @@ function refreshProjectCopy() {
         oldSuggestion.dataset.question = "What do the load cell and HX711 do?";
         oldSuggestion.textContent = "What do the load cell and HX711 do?";
     }
+}
+
+
+/* =========================================================
+   PRIVATE ADMIN DASHBOARD
+   Activity is fetched only after the backend establishes an admin session.
+========================================================= */
+
+function initAdminDashboard() {
+
+    const openButton = document.getElementById("admin-open-btn");
+    const closeButton = document.getElementById("admin-close-btn");
+    const overlay = document.getElementById("admin-overlay");
+    const loginView = document.getElementById("admin-login-view");
+    const contentView = document.getElementById("admin-content-view");
+    const loginForm = document.getElementById("admin-login-form");
+    const passwordInput = document.getElementById("admin-password");
+    const loginError = document.getElementById("admin-login-error");
+    const activityList = document.getElementById("admin-activity-list");
+    const activityCount = document.getElementById("admin-activity-count");
+    const refreshButton = document.getElementById("admin-refresh-btn");
+    const logoutButton = document.getElementById("admin-logout-btn");
+
+    if (!openButton || !overlay || !loginForm) return;
+
+    const adminRequest = async (path, options = {}) => {
+        const response = await fetch(SLIPBOT_API_URL.replace("/api/chat", path), {
+            ...options,
+            credentials: "include",
+            headers: {
+                "Content-Type": "application/json",
+                ...(options.headers || {})
+            }
+        });
+        let data = {};
+        try { data = await response.json(); } catch (_) { /* keep empty */ }
+        if (!response.ok) {
+            const error = new Error(data.error || "Dashboard request failed.");
+            error.status = response.status;
+            throw error;
+        }
+        return data;
+    };
+
+    const closeDashboard = () => {
+        overlay.classList.remove("active");
+        overlay.setAttribute("aria-hidden", "true");
+        document.body.style.overflow = "";
+        localStorage.removeItem("slipbot_dashboard_open");
+    };
+
+    const showLogin = (message = "") => {
+        loginView.hidden = false;
+        contentView.hidden = true;
+        loginError.textContent = message;
+        passwordInput.value = "";
+        setTimeout(() => passwordInput.focus(), 0);
+    };
+
+    const renderActivity = (events) => {
+        activityList.textContent = "";
+        activityCount.textContent = `${events.length} event${events.length === 1 ? "" : "s"}`;
+        if (!events.length) {
+            const empty = document.createElement("div");
+            empty.className = "admin-empty";
+            empty.textContent = "No SlipBot activity has been recorded yet.";
+            activityList.appendChild(empty);
+            return;
+        }
+        events.forEach((event) => {
+            const card = document.createElement("article");
+            card.className = "admin-event";
+            const meta = document.createElement("div");
+            meta.className = "admin-event-meta";
+            meta.textContent = `${event.timestamp || "Unknown time"} · ${event.status || "unknown"} · ${event.model || "SlipBot"}`;
+            card.appendChild(meta);
+            const title = document.createElement("h3");
+            title.textContent = event.user_message || "SlipBot event";
+            card.appendChild(title);
+            [["AI response", event.response], ["Prompt sent", event.prompt], ["Conversation history", JSON.stringify(event.history || [], null, 2)]].forEach(([label, value]) => {
+                const details = document.createElement("details");
+                const summary = document.createElement("summary");
+                summary.textContent = label;
+                const pre = document.createElement("pre");
+                pre.textContent = value || "(empty)";
+                details.append(summary, pre);
+                card.appendChild(details);
+            });
+            activityList.appendChild(card);
+        });
+    };
+
+    const loadActivity = async () => {
+        try {
+            const data = await adminRequest("/api/admin/activity");
+            renderActivity(Array.isArray(data.activity) ? data.activity : []);
+            loginView.hidden = true;
+            contentView.hidden = false;
+        } catch (error) {
+            if (error.status === 401) showLogin("Please enter the dashboard password.");
+            else showLogin(error.message);
+        }
+    };
+
+    const openDashboard = async () => {
+        overlay.classList.add("active");
+        overlay.setAttribute("aria-hidden", "false");
+        document.body.style.overflow = "hidden";
+        localStorage.setItem("slipbot_dashboard_open", "1");
+        await loadActivity();
+    };
+
+    openButton.addEventListener("click", openDashboard);
+    if (closeButton) closeButton.addEventListener("click", closeDashboard);
+    overlay.addEventListener("click", (event) => {
+        if (event.target === overlay) closeDashboard();
+    });
+    loginForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        loginError.textContent = "";
+        try {
+            await adminRequest("/api/admin/login", {
+                method: "POST",
+                body: JSON.stringify({ password: passwordInput.value })
+            });
+            passwordInput.value = "";
+            await loadActivity();
+        } catch (error) {
+            loginError.textContent = error.message;
+        }
+    });
+    if (refreshButton) refreshButton.addEventListener("click", loadActivity);
+    if (logoutButton) logoutButton.addEventListener("click", async () => {
+        try { await adminRequest("/api/admin/logout", { method: "POST" }); } finally { showLogin("You have been logged out."); }
+    });
+
+    if (localStorage.getItem("slipbot_dashboard_open") === "1") openDashboard();
 }
 
 
