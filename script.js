@@ -12,7 +12,7 @@
 ========================================================= */
 
 const SLIPBOT_API_URL =
-    "https://smart-slip-detection.onrender.com/api/chat";
+    "https://smart-slip-detection-3.onrender.com/api/chat";
 
 const REQUEST_TIMEOUT = 30000;
 const MAX_USER_MESSAGE_CHARS = 12000;
@@ -3900,4 +3900,5 @@ function initNeuralNetwork() {
     );
 
 }
+
 
