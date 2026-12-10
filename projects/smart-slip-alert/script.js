@@ -17,6 +17,20 @@ const SLIPBOT_API_URL =
 const REQUEST_TIMEOUT = 30000;
 const MAX_USER_MESSAGE_CHARS = 12000;
 
+function offlineSlipBotReply(question) {
+    const text = String(question || "").toLowerCase();
+    if (text.includes("arduino")) {
+        return "Offline demo: the prototype uses an Arduino Uno to read the sensors and apply the programmed alert logic.";
+    }
+    if (text.includes("sensor") || text.includes("detect")) {
+        return "Offline demo: the system watches load-cell and ultrasonic readings, then checks for a meaningful change before raising an alert.";
+    }
+    if (text.includes("how") || text.includes("work")) {
+        return "Offline demo: monitor the readings, notice a change, apply the programmed conditions, and raise an alert when the pattern is met.";
+    }
+    return "Offline demo: I can explain the Smart Slip Alert prototype, its Arduino Uno, sensors, and alert sequence while you are working without internet.";
+}
+
 
 /* =========================================================
    SLIPBOT MEMORY CONFIGURATION
@@ -2336,19 +2350,24 @@ function initSlipBot() {
             ------------------------------------------------- */
 
             else {
+                const isLocalSite =
+                    window.location.protocol === "file:" ||
+                    window.location.hostname === "localhost" ||
+                    window.location.hostname === "127.0.0.1";
 
-                await typeBotMessage(
-
-                    botMessage,
-
-                    "SlipBot is not available right now. Please try again later."
-
-                );
-
-
-                setAIStatus(
-                    "CONNECTION ERROR"
-                );
+                if (isLocalSite) {
+                    const offlineReply = offlineSlipBotReply(question);
+                    await typeBotMessage(botMessage, offlineReply);
+                    rememberMessage("assistant", offlineReply);
+                    setAIStatus("OFFLINE DEMO");
+                }
+                else {
+                    await typeBotMessage(
+                        botMessage,
+                        "SlipBot is not available right now. Please try again later."
+                    );
+                    setAIStatus("CONNECTION ERROR");
+                }
 
             }
 
@@ -3900,4 +3919,5 @@ function initNeuralNetwork() {
     );
 
 }
+
 
