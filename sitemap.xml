@@ -7,5 +7,15 @@
         <changefreq>weekly</changefreq>
         <priority>1.0</priority>
     </url>
+    <url>
+        <loc>https://bharathisuresh2118-glitch.github.io/smart-slip-detection/projects/smart-slip-alert/</loc>
+        <changefreq>weekly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
+        <loc>https://bharathisuresh2118-glitch.github.io/smart-slip-detection/projects/smart-river-buoy/</loc>
+        <changefreq>weekly</changefreq>
+        <priority>0.8</priority>
+    </url>
 
 </urlset>

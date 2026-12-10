@@ -10,7 +10,8 @@ from flask import (
     request,
     jsonify,
     send_from_directory,
-    Response
+    Response,
+    abort
 )
 
 from flask import session
@@ -1699,6 +1700,13 @@ ANSWERING RULES:
 @app.route("/")
 def home():
     return send_from_directory(".", "index.html")
+
+
+@app.route("/projects/<project>/")
+def project_home(project):
+    if project not in {"smart-slip-alert", "smart-river-buoy"}:
+        abort(404)
+    return send_from_directory(os.path.join("projects", project), "index.html")
 
 
 @app.route("/<path:path>")
