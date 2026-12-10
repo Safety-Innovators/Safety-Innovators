@@ -35,7 +35,10 @@ ACTIVITY_LOG = deque(maxlen=500)
 
 CORS(app, resources={
     r"/api/*": {
-        "origins": "https://bharathisuresh2118-glitch.github.io"
+        "origins": [
+            "https://safety-innovators.github.io",
+            "https://bharathisuresh2118-glitch.github.io"
+        ]
     }
 }, supports_credentials=True)
 
